@@ -6,19 +6,19 @@ from app.models import CreateJobRequest, VideoJob, JobStatus
 from app.storyboard import create_storyboard
 
 load_dotenv()
-app = FastAPI(title="Universal AI Video Agent", version="0.2.0")
+app = FastAPI(title="Universal AI Video Agent", version="0.3.0")
 JOBS: dict[str, VideoJob] = {}
 WEB_FILE = Path(__file__).resolve().parent.parent / "web" / "index.html"
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "service": "universal-ai-video-agent", "version": "0.2.0"}
+    return {"status": "ok", "service": "universal-ai-video-agent", "version": "0.3.0"}
 
 @app.post("/api/jobs", response_model=VideoJob, status_code=202)
 def create_job(request: CreateJobRequest):
     job = VideoJob(**request.model_dump())
     job.status = JobStatus.awaiting_providers
-    job.message = "Job saved. Run storyboard planning after configuring an LLM provider."
+    job.message = "Job saved. Generate a story and storyboard using the free community AI provider."
     JOBS[job.id] = job
     return job
 
@@ -32,7 +32,7 @@ def plan_job(job_id: str):
     try:
         result = create_storyboard(job.topic, job.duration_seconds, job.language, job.style, job.aspect_ratio)
         job.storyboard = result["scenes"]
-        job.message = f"Storyboard ready: {result.get('title', job.topic)}. Image/video providers are still required for MP4 production."
+        job.message = f"Storyboard ready: {result.get('title', job.topic)}. Image/video/audio providers are not connected yet."
         job.status = JobStatus.awaiting_providers
         return job
     except Exception as exc:
