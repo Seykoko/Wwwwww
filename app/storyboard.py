@@ -16,10 +16,10 @@ def _extract_json(text: str) -> dict:
 
 def create_storyboard(topic: str, duration_seconds: int, language: str, style: str, aspect_ratio: str) -> dict:
     base_url = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
-    api_key = os.getenv("LLM_API_KEY", "").strip()
-    model = os.getenv("LLM_MODEL", "").strip()
+    api_key = (os.getenv("HF_TOKEN", "") or os.getenv("LLM_API_KEY", "")).strip()
+    model = os.getenv("LLM_MODEL", "deepseek-ai/DeepSeek-V3.2:cheapest").strip()
     if not base_url or not api_key or not model:
-        raise RuntimeError("LLM is not configured. Set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in the server environment.")
+        raise RuntimeError("Hugging Face Inference is not configured. Set HF_TOKEN with Make calls to Inference Providers permission. You may also set LLM_MODEL to another supported model.")
     url = base_url if base_url.endswith("/chat/completions") else base_url + "/chat/completions"
     system = (
         "You are a professional video writer and storyboard artist. "
