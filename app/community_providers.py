@@ -1,38 +1,58 @@
-"""Free/community AI providers used by the Universal AI Video Agent.
+"""Free AI text generation through the public AI Horde OpenAI-compatible API.
 
-These endpoints are community-hosted Hugging Face Spaces. They may sleep,
-queue, change, or exhaust shared ZeroGPU quotas. No paid inference API is used.
+Anonymous access is supported with the public key. Requests may wait in a
+community queue and can fail when no compatible volunteer worker is online.
 """
 from __future__ import annotations
 
+import json
 import os
-from functools import lru_cache
-
-from gradio_client import Client
-
-
-@lru_cache(maxsize=4)
-def _client(space_id: str) -> Client:
-    return Client(space_id, verbose=False)
+import urllib.error
+import urllib.request
 
 
 def generate_text(prompt: str, system: str, max_tokens: int = 1200) -> str:
-    """Generate text with a public community Space; no HF token is required."""
-    space_id = os.getenv("COMMUNITY_TEXT_SPACE", "specimba/nexus-os-lab")
-    model_id = os.getenv("COMMUNITY_TEXT_MODEL", "qwen2.5-0.5b")
-    client = _client(space_id)
-    result = client.predict(
-        model_id,
-        prompt,
-        system,
-        0.65,
-        0.9,
-        max_tokens,
-        api_name="/generate",
+    base_url = os.getenv("AI_HORDE_BASE_URL", "https://oai.aihorde.net/v1").rstrip("/")
+    api_key = os.getenv("AI_HORDE_API_KEY", "0000000000")
+    model = os.getenv("AI_HORDE_TEXT_MODEL", "koboldcpp/Qwen3-0.6B")
+
+    messages = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
+
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.3,
+        "top_p": 0.9,
+        "max_tokens": min(max(128, int(max_tokens)), 512),
+    }
+    request = urllib.request.Request(
+        f"{base_url}/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "Universal-AI-Video-Agent/0.4",
+        },
+        method="POST",
     )
-    if isinstance(result, (list, tuple)):
-        result = result[0] if result else ""
-    text = str(result).strip()
+
+    try:
+        with urllib.request.urlopen(request, timeout=240) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:1000]
+        raise RuntimeError(f"AI Horde HTTP {exc.code}: {detail}") from exc
+    except Exception as exc:
+        raise RuntimeError(f"AI Horde request failed: {exc}") from exc
+
+    try:
+        text = result["choices"][0]["message"]["content"].strip()
+    except (KeyError, IndexError, TypeError, AttributeError) as exc:
+        raise RuntimeError(f"AI Horde returned an unexpected response: {result}") from exc
+
     if not text:
-        raise RuntimeError("Community text model returned an empty response.")
+        raise RuntimeError("AI Horde returned an empty response.")
     return text
