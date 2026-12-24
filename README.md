@@ -1,36 +1,35 @@
 # Universal AI Video Agent
 
-An extensible, topic-driven video production agent. Intended workflow:
-1. Turn a topic into a story and narration script.
-2. Break the script into scenes and prompts.
-3. Generate scene images with a configured image provider.
-4. Generate/animate clips with a configured video provider.
-5. Add narration, subtitles and sound effects.
-6. Assemble and validate an MP4.
+Topic-driven video production agent, built in stages.
 
-## Current status
-This repository starts with a runnable FastAPI backend and a simple web interface for creating and tracking jobs. It does **not** pretend to generate media when no provider is configured. Image/video generation requires real provider adapters and valid API credentials.
+## Current capabilities
+- FastAPI backend and browser dashboard
+- Create and track video jobs
+- Generate a structured story and scene storyboard through an OpenAI-compatible chat-completions API
+- Validates and normalizes storyboard scene durations
+
+## Not yet implemented
+Real image generation, video generation/animation, voice, sound effects, subtitles, MP4 assembly, persistent database and production deployment. The app does not claim to export a video until those services are connected and tested.
 
 ## Run locally
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env
+# Edit .env with an OpenAI-compatible provider URL, API key and model.
 uvicorn app.main:app --reload
 ```
-Open http://127.0.0.1:8000. API docs: http://127.0.0.1:8000/docs
+Open http://127.0.0.1:8000 and API docs at http://127.0.0.1:8000/docs.
 
-## Configuration
-Copy `.env.example` to `.env`. Provider integrations are opt-in. Never commit API keys.
+## API
+- `GET /api/health`
+- `POST /api/jobs`
+- `POST /api/jobs/{job_id}/plan`
+- `GET /api/jobs`
+- `GET /api/jobs/{job_id}`
 
-## Roadmap
-- [x] Job API and status tracking
-- [x] Topic-to-storyboard planning interface
-- [ ] Real LLM provider for script/storyboard generation
-- [ ] Image generation provider
-- [ ] Video generation provider
-- [ ] Voice, subtitle and sound-effect pipeline
-- [ ] MP4 assembly and quality checks
-- [ ] Persistent database, queue and deployment
+## Security
+Never commit API keys. Store them in the server environment or an untracked local `.env` file.
 
-GitHub stores source code; it does not itself run GPU video generation. A deployed backend and external media-generation services are required for automatic MP4 production.
+GitHub stores source code; it is not itself a GPU video-generation runtime. Full MP4 production needs real image/video/audio providers and a running backend.
