@@ -46,3 +46,11 @@ Real image generation, video generation/animation, voice, sound effects, subtitl
 - No paid API, paid GPU, or automatic billing is enabled.
 - Community Space availability and quota are not guaranteed.
 - GitHub stores source code; it does not itself run the AI backend or render MP4 files.
+
+## Deploy online for free (Render)
+1. Sign in to Render and connect the GitHub account that owns this repository.
+2. Open the Render Blueprint deploy page: https://render.com/deploy?repo=https://github.com/Seykoko/Wwwwww
+3. Review the service and confirm the **Free** plan. Do not select a paid plan or add a payment method.
+4. Wait for the first deploy, then open the generated `onrender.com` URL. Test `/api/health` and the dashboard.
+
+The free Render service sleeps after 15 minutes without traffic and can take about a minute to wake. Its filesystem is ephemeral, and this app currently keeps jobs in memory; job records can be lost on restart. This deployment is a working online dashboard/API prototype, not yet a complete image-to-video/audio-to-MP4 production pipeline.
