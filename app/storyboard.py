@@ -1,8 +1,7 @@
 import json
 import os
 import re
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from app.community_providers import generate_text
 
 def _extract_json(text: str) -> dict:
     text = text.strip()
@@ -15,16 +14,11 @@ def _extract_json(text: str) -> dict:
     return json.loads(text[start:end + 1])
 
 def create_storyboard(topic: str, duration_seconds: int, language: str, style: str, aspect_ratio: str) -> dict:
-    base_url = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
-    api_key = (os.getenv("HF_TOKEN", "") or os.getenv("LLM_API_KEY", "")).strip()
-    model = os.getenv("LLM_MODEL", "deepseek-ai/DeepSeek-V3.2:cheapest").strip()
-    if not base_url or not api_key or not model:
-        raise RuntimeError("Hugging Face Inference is not configured. Set HF_TOKEN with Make calls to Inference Providers permission. You may also set LLM_MODEL to another supported model.")
-    url = base_url if base_url.endswith("/chat/completions") else base_url + "/chat/completions"
+    scene_count = max(3, min(12, round(duration_seconds / 8)))
     system = (
         "You are a professional video writer and storyboard artist. "
         "Return only valid JSON, no markdown. Keep all scenes visually coherent. "
-        "Do not claim to create images, video, audio or files."
+        "Do not claim to create media files. The total scene durations must equal the requested duration."
     )
     user = {
         "task": "Create a production-ready video story and scene storyboard.",
@@ -34,7 +28,7 @@ def create_storyboard(topic: str, duration_seconds: int, language: str, style: s
         "visual_style": style,
         "aspect_ratio": aspect_ratio,
         "requirements": {
-            "scene_count": max(3, min(12, round(duration_seconds / 8))),
+            "scene_count": scene_count,
             "scene_fields": ["scene_number", "duration_seconds", "visual_prompt", "narration", "camera", "sound_effects"],
             "total_scene_duration_must_equal_video_duration": True,
             "visual_prompts_must_be_specific_and_consistent": True,
@@ -54,31 +48,13 @@ def create_storyboard(topic: str, duration_seconds: int, language: str, style: s
             }]
         }
     }
-    payload = json.dumps({
-        "model": model,
-        "temperature": 0.7,
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": json.dumps(user, ensure_ascii=False)}
-        ]
-    }).encode("utf-8")
-    request = Request(url, data=payload, headers={
-        "Authorization": "Bearer " + api_key,
-        "Content-Type": "application/json"
-    }, method="POST")
-    try:
-        with urlopen(request, timeout=90) as response:
-            data = json.loads(response.read().decode("utf-8"))
-    except HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:1000]
-        raise RuntimeError(f"LLM provider returned HTTP {exc.code}: {detail}") from exc
-    except (URLError, TimeoutError) as exc:
-        raise RuntimeError(f"Could not reach LLM provider: {exc}") from exc
-    try:
-        content = data["choices"][0]["message"]["content"]
-        result = _extract_json(content)
-    except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"LLM response could not be parsed as storyboard JSON: {exc}") from exc
+    prompt = (
+        "Create a storyboard for this video. Return only a valid JSON object. "
+        "Do not include markdown fences.\n\n"
+        + json.dumps(user, ensure_ascii=False)
+    )
+    raw = generate_text(prompt, system, max_tokens=min(2048, 256 + scene_count * 180))
+    result = _extract_json(raw)
     scenes = result.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise RuntimeError("LLM returned no scenes.")
