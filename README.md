@@ -2,28 +2,32 @@
 
 Topic-driven video production agent, built in stages.
 
-## Current capabilities
+## Implemented
 - FastAPI backend and browser dashboard
-- Create and track video jobs
-- Generate a structured story and scene storyboard through Hugging Face Inference Providers (OpenAI-compatible chat completions)
-- Validate and normalize storyboard scene durations
+- Create, list and retrieve video jobs
+- Story and storyboard generation through a public community Hugging Face Space
+- Storyboard JSON validation and scene-duration normalization
+- No Hugging Face token or paid inference API is required for the default story-planning path
 
-## Connect Hugging Face
-1. Sign in to Hugging Face and open https://huggingface.co/settings/tokens.
-2. Create a **fine-grained** access token with **Make calls to Inference Providers** permission.
-3. Set the token as the server environment variable `HF_TOKEN`. Do not put it in browser JavaScript, Git commits, or public repository files.
-4. Keep `LLM_BASE_URL=https://router.huggingface.co/v1`.
-5. Default model: `deepseek-ai/DeepSeek-V3.2:cheapest`. You can change `LLM_MODEL` to another model currently served by an Inference Provider.
+## Free community AI provider
+The default text provider is:
+- Space: https://huggingface.co/spaces/specimba/nexus-os-lab
+- Model selection: Qwen2.5-0.5B-Instruct
+- Access: public community Space through Gradio Client
 
-Hugging Face Inference Providers are pay-as-you-go. A Free account does not mean unlimited free inference; check current pricing/credits in your Hugging Face account before making requests.
+Community Spaces are not owned or guaranteed by this project. They can sleep, queue, change APIs, become unavailable, or exhaust shared GPU quotas. The story-planning provider was tested through the Space's exposed generation tool, but the GitHub-hosted backend deployment has not yet been tested.
+
+Optional environment overrides:
+```env
+COMMUNITY_TEXT_SPACE=specimba/nexus-os-lab
+COMMUNITY_TEXT_MODEL=qwen2.5-0.5b
+```
 
 ## Run locally
 ```bash
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -r requirements.txt
-cp .env.example .env
-# Paste your HF token into the local .env file (never commit it).
 uvicorn app.main:app --reload
 ```
 Open http://127.0.0.1:8000 and API docs at http://127.0.0.1:8000/docs.
@@ -38,4 +42,7 @@ Open http://127.0.0.1:8000 and API docs at http://127.0.0.1:8000/docs.
 ## Not yet implemented
 Real image generation, video generation/animation, voice, sound effects, subtitles, MP4 assembly, persistent database and production deployment. The app does not claim to export a video until those services are connected and tested.
 
-GitHub stores source code; it is not itself a GPU video-generation runtime. Full MP4 production needs real image/video/audio providers and a running backend.
+## Important
+- No paid API, paid GPU, or automatic billing is enabled.
+- Community Space availability and quota are not guaranteed.
+- GitHub stores source code; it does not itself run the AI backend or render MP4 files.
