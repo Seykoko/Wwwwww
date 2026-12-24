@@ -14,7 +14,7 @@ import urllib.request
 def generate_text(prompt: str, system: str, max_tokens: int = 1200) -> str:
     base_url = os.getenv("AI_HORDE_BASE_URL", "https://oai.aihorde.net/v1").rstrip("/")
     api_key = os.getenv("AI_HORDE_API_KEY", "0000000000")
-    model = os.getenv("AI_HORDE_TEXT_MODEL", "koboldcpp/Qwen3-0.6B")
+    model = os.getenv("AI_HORDE_TEXT_MODEL", "koboldcpp/Qwen3-Coder-Next")
 
     messages = []
     if system:
@@ -26,7 +26,7 @@ def generate_text(prompt: str, system: str, max_tokens: int = 1200) -> str:
         "messages": messages,
         "temperature": 0.3,
         "top_p": 0.9,
-        "max_tokens": min(max(128, int(max_tokens)), 512),
+        "max_tokens": min(max(128, int(max_tokens)), 1024),
     }
     request = urllib.request.Request(
         f"{base_url}/chat/completions",
